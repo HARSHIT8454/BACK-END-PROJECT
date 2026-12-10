@@ -1,0 +1,405 @@
+{
+  "info": {
+    "name": "Campus Placement Helper API",
+    "description": "Complete Postman collection for Campus Placement Helper (Node.js, Express, MongoDB, Mongoose, JWT, Multer). Includes automated test assertions and edge-case checks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "studentToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "driveId", "value": "" },
+    { "key": "applicationId", "value": "" },
+    { "key": "prepId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Diagnostics",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Auth & Profile",
+      "item": [
+        {
+          "name": "Register Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Student\",\n  \"email\": \"postman.student@campus.edu\",\n  \"password\": \"Password123!\",\n  \"role\": \"student\",\n  \"rollNumber\": \"22CSE999\",\n  \"branch\": \"CSE\",\n  \"batchYear\": 2026,\n  \"cgpa\": 8.6,\n  \"activeBacklogs\": 0,\n  \"skills\": [\"Node.js\", \"MongoDB\", \"React\"]\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created or already exists', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('studentToken', pm.response.json().data.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"aarav@campus.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('studentToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login TPO Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tpo@campus.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin Login 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('adminToken', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User Profile (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Update Student Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cgpa\": 8.85,\n  \"skills\": [\"Node.js\", \"Express\", \"MongoDB\", \"React\", \"Multer\"]\n}"
+            },
+            "url": "{{baseUrl}}/auth/profile"
+          }
+        },
+        {
+          "name": "Upload Resume PDF (Multer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "resume",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/profile/resume"
+          }
+        },
+        {
+          "name": "Download My Resume PDF",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/profile/resume"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Placement Drives",
+      "item": [
+        {
+          "name": "Create Placement Drive (Admin + JD Multer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "companyName", "value": "NovaStack Labs", "type": "text" },
+                { "key": "role", "value": "Backend Engineer", "type": "text" },
+                { "key": "jobType", "value": "Full-Time", "type": "text" },
+                { "key": "location", "value": "Bengaluru", "type": "text" },
+                { "key": "ctcLpa", "value": "13.5", "type": "text" },
+                { "key": "description", "value": "Build scalable REST services using Node.js, Express, and MongoDB.", "type": "text" },
+                { "key": "deadline", "value": "2027-01-30T23:59:59.000Z", "type": "text" },
+                { "key": "eligibility", "value": "{\"minCgpa\":7.5,\"maxBacklogs\":0,\"allowedBranches\":[\"CSE\",\"IT\"],\"allowedBatches\":[2026]}", "type": "text" },
+                { "key": "jdFile", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/drives"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Drive created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('driveId', pm.response.json().data.drive._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Drives (Eligible Only for Student)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/drives?eligibleOnly=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["drives"],
+              "query": [{ "key": "eligibleOnly", "value": "true" }]
+            }
+          }
+        },
+        {
+          "name": "Get Drive By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/drives/{{driveId}}"
+          }
+        },
+        {
+          "name": "Update Drive (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ctcLpa\": 15.0\n}"
+            },
+            "url": "{{baseUrl}}/drives/{{driveId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Applications Workflow",
+      "item": [
+        {
+          "name": "Apply to Drive (Student)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driveId\": \"{{driveId}}\",\n  \"coverNote\": \"Excited to contribute to NovaStack backend architecture.\"\n}"
+            },
+            "url": "{{baseUrl}}/applications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Application created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('applicationId', pm.response.json().data.application._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get My Applications (Student)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/applications/my"
+          }
+        },
+        {
+          "name": "Get Drive Applicants (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/applications/drive/{{driveId}}"
+          }
+        },
+        {
+          "name": "Schedule Interview / Update Status (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Interview Scheduled\",\n  \"adminRemarks\": \"Cleared coding test\",\n  \"interviewSchedule\": {\n    \"roundName\": \"Technical Round 1\",\n    \"dateTime\": \"2027-01-15T10:30:00.000Z\",\n    \"venueOrLink\": \"https://meet.google.com/novastack-r1\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/applications/{{applicationId}}/status"
+          }
+        },
+        {
+          "name": "Withdraw Application (Student)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/applications/{{applicationId}}/withdraw"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Prep Hub & Analytics",
+      "item": [
+        {
+          "name": "Create Interview Experience",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{studentToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"NovaStack Backend Interview Questions\",\n  \"companyName\": \"NovaStack Labs\",\n  \"role\": \"Backend Engineer\",\n  \"difficulty\": \"Medium\",\n  \"roundType\": \"Technical Interview\",\n  \"content\": \"Discussed JWT authentication flow, Multer disk storage, and MongoDB indexing strategies.\",\n  \"tips\": [\"Understand Express error middleware\", \"Review Mongoose indexes\"],\n  \"tags\": [\"Express\", \"MongoDB\", \"JWT\"]\n}"
+            },
+            "url": "{{baseUrl}}/prep"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Prep post created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('prepId', pm.response.json().data.resource._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upvote Prep Post",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/prep/{{prepId}}/upvote"
+          }
+        },
+        {
+          "name": "Get Placement Analytics Overview (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/analytics/overview"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Edge Cases & Security Tests",
+      "item": [
+        {
+          "name": "Unauthorized Access (No Token -> 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Returns 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forbidden RBAC (Student hits Admin Analytics -> 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/analytics/overview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Returns 403 Forbidden', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid MongoDB ObjectId -> 400",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/drives/invalid-id-123"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Returns 400 Bad Request', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
